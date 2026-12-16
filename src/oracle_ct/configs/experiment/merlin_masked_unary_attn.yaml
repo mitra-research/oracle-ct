@@ -1,0 +1,44 @@
+# @package _global_
+
+# Merlin backbone — Organ-Masked Attention: OracleCT_Merlin_MaskedUnaryAttn
+#
+# Merlin I3ResNet152 + per-disease organ-masked 3D attention pooling.
+# f3(1024) + f4(2048) = 3072-dim. Primary proposed variant.
+#
+# Fine-tuning rationale (Merlin pretrained at LR=1e-5, AdamW, betas=(0.9,0.999)):
+#   Backbone LR = 1e-5 — matches Merlin pretraining; preserves abdominal CT features.
+#   Score convs + heads = 1e-4 (10× backbone) — new params, need fast adaptation.
+#   Inside/outside bias priors = 3e-6 (0.3×) — initialized to sensible values
+#     (inside=0.8, outside=0.2), should converge slowly to avoid early mask collapse.
+#   Tau temperature = 3e-6 (0.3×) — same reasoning, init at 0.7 is already good.
+
+model:
+  name: OracleCT_Merlin_MaskedUnaryAttn
+  num_diseases: 30
+  disease_names: null
+  freeze_backbone: false
+  use_checkpoint: true
+  learn_tau: true
+  init_tau: 0.7
+  use_mask_bias: true
+  init_inside: 0.8
+  init_outside: 0.2
+  merlin_ckpt: "/scratch/railabs/ld258/models/merlin/i3_resnet_clinical_longformer_best_clip_04-02-2024_23-21-36_epoch_99.pt"
+
+training:
+  max_epochs: 20
+  learning_rate: 1e-5       # backbone LR — matches Merlin pretraining LR exactly
+  weight_decay: 1e-4
+  warmup_epochs: 2          # short: backbone is already well-converged
+  optimizer: adamw
+  optimizer_betas: [0.9, 0.999]   # exact betas from Merlin paper
+  scheduler: cosine
+  gradient_clip: 1.0
+  use_amp: true             # FP16 — same as Merlin
+  use_group_lrs: true
+  head_lr_scale: 10.0       # score convs + linear heads: 1e-4
+  alpha_lr_scale: 0.3       # inside/outside logits + tau: 3e-6
+  min_lr_scale: 0.1
+
+logging:
+  use_wandb: false

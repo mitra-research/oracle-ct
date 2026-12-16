@@ -35,7 +35,11 @@ def main():
     )
     parser.add_argument(
         "--labels_csv", default=None,
-        help="Optional: only include cases present in this labels CSV (column: study id)"
+        help="Optional: only include cases present in this labels CSV"
+    )
+    parser.add_argument(
+        "--id_col", default="study id",
+        help="Column name for case IDs in labels_csv (default: 'study id')"
     )
     args = parser.parse_args()
 
@@ -56,7 +60,7 @@ def main():
     # Optional filter: keep only cases in labels CSV
     if args.labels_csv:
         labels_df = pd.read_csv(args.labels_csv)
-        label_ids = set(labels_df["study id"].astype(str))
+        label_ids = set(labels_df[args.id_col].astype(str))
         before = len(df)
         df = df[df["case_id"].isin(label_ids)].reset_index(drop=True)
         print(f"After filtering to labels CSV: {len(df)} cases (dropped {before - len(df)})")

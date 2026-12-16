@@ -1,0 +1,37 @@
+# @package _global_
+
+# Merlin backbone — GAP baseline: OracleCT_Merlin_GAP
+#
+# Merlin I3ResNet152 CT-CLIP pretrained at LR=1e-5, AdamW, cosine/300 epochs.
+# (Blankemeier et al. 2024, arxiv 2406.06512)
+#
+# Fine-tuning rationale:
+#   Backbone was pretrained at 1e-5. We match that for the backbone to avoid
+#   overwriting good CT features. New classification head gets 10× higher LR
+#   (1e-4) so it adapts quickly from random init.
+#   Betas match Merlin paper: (0.9, 0.999).
+
+model:
+  name: OracleCT_Merlin_GAP
+  num_diseases: 30
+  freeze_backbone: false
+  use_checkpoint: true
+  merlin_ckpt: "/scratch/railabs/ld258/models/merlin/i3_resnet_clinical_longformer_best_clip_04-02-2024_23-21-36_epoch_99.pt"
+
+training:
+  max_epochs: 20
+  learning_rate: 1e-5       # matches Merlin pretraining LR — preserves CT features
+  weight_decay: 1e-4
+  warmup_epochs: 2          # short warmup; backbone is already well-converged
+  optimizer: adamw
+  optimizer_betas: [0.9, 0.999]   # Merlin paper betas
+  scheduler: cosine
+  gradient_clip: 1.0
+  use_amp: true             # FP16 — same as Merlin training
+  use_group_lrs: true
+  head_lr_scale: 10.0       # head LR = 1e-4 (10× backbone — fast adaptation)
+  alpha_lr_scale: 1.0       # no separate scaling needed for GAP (no priors)
+  min_lr_scale: 0.1
+
+logging:
+  use_wandb: false

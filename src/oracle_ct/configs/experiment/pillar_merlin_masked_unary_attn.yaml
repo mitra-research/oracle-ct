@@ -1,0 +1,44 @@
+# @package _global_
+
+# Pillar-0 backbone + Merlin-native preprocessing — Organ-Masked Attention
+# OracleCT_PillarMerlin_MaskedUnaryAttn
+#
+# Primary proposed variant for the Pillar-Merlin family.
+# Image: pad [B,1,160,224,224] → [B,1,168,240,240], activ [B,1152,28,40,40]
+# Masks: [B,20,160,224,224] interpolated online to [28,40,40] inside pool fn.
+
+model:
+  name: OracleCT_PillarMerlin_MaskedUnaryAttn
+  num_diseases: 30
+  disease_names: null
+  model_repo_id: "/scratch/railabs/ld258/output/ct_triage/oracle-ct/pretrained_models/Pillar0-AbdomenCT"
+  model_revision: null
+  freeze_backbone: false
+  learn_tau: true
+  init_tau: 0.7
+  use_mask_bias: true
+  init_inside: 0.8
+  init_outside: 0.2
+  use_gradient_checkpointing: true
+
+dataset:
+  batch_size: 4
+  num_workers: 4
+  prefetch_factor: 2
+
+training:
+  max_epochs: 20
+  learning_rate: 1e-4
+  weight_decay: 1e-4
+  warmup_epochs: 2
+  optimizer: adamw
+  scheduler: cosine
+  gradient_clip: 1.0
+  use_amp: true
+  use_group_lrs: true
+  head_lr_scale: 5.0
+  alpha_lr_scale: 0.3
+  gradient_accumulation_steps: 4   # 4 × 2 GPUs × 4 = 32 effective batch
+
+logging:
+  use_wandb: false

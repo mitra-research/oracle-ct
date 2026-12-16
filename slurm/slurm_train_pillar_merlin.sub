@@ -1,0 +1,76 @@
+#!/bin/bash
+#SBATCH --job-name=pillar_merlin
+#SBATCH --nodes=1
+#SBATCH --nodelist=node001
+#SBATCH --gres=gpu:a6000:2
+#SBATCH --cpus-per-task=32
+#SBATCH --mem=64G
+#SBATCH --output=/home/ld258/ipredict/slurm_logs/oracle-ct/pillar-merlin-%j.out
+#SBATCH --error=/home/ld258/ipredict/slurm_logs/oracle-ct/pillar-merlin-%j.out
+
+# ===========================================================================
+# Pillar-0 backbone + Merlin-native preprocessing (1ch, 160x224x224)
+# 2 GPUs — smaller token grid 28x40x40 vs 64^3 for native Pillar
+#
+# Fresh run (GAP):
+#   sbatch slurm_train_pillar_merlin.sub experiment=pillar_merlin_baseline_gap dataset=merlin
+#
+# Fresh run (UnaryAttn):
+#   sbatch slurm_train_pillar_merlin.sub experiment=pillar_merlin_unary_attn_pool dataset=merlin
+#
+# Fresh run (MaskedAttn):
+#   sbatch slurm_train_pillar_merlin.sub experiment=pillar_merlin_masked_unary_attn dataset=merlin
+#
+# Resume:
+#   sbatch slurm_train_pillar_merlin.sub experiment=pillar_merlin_baseline_gap dataset=merlin \
+#       training.resume_from_checkpoint=/path/to/checkpoints/pillar_merlin_baseline_gap_last.pt
+# ===========================================================================
+
+NGPUS=2
+
+PILLAR_MODEL=/scratch/railabs/ld258/output/ct_triage/oracle-ct/pretrained_models/Pillar0-AbdomenCT
+
+module load miniconda/py39_4.12.0
+source "$(conda info --base)/etc/profile.d/conda.sh"
+conda activate fvlm
+export PYTHONPATH=/home/ld258/ipredict/oracle-ct:$PYTHONPATH
+
+export MASTER_ADDR=$(hostname -s)
+export MASTER_PORT=$((10000 + RANDOM % 50000))
+
+export HF_TOKEN=$HUGGINGFACE_HUB_TOKEN
+export HF_HOME=$SCRATCH/hf_home
+export HF_HUB_CACHE=$HF_HOME/hub
+
+# Pre-seed HF modules cache with Pillar custom .py files before torchrun
+# (same as pillar_e2e — PillarMerlin still loads the Pillar backbone)
+MODULES_CACHE=$HF_HOME/modules/transformers_modules/Pillar0-AbdomenCT
+mkdir -p $MODULES_CACHE
+cp $PILLAR_MODEL/*.py $MODULES_CACHE/
+echo "Seeded modules cache: $MODULES_CACHE"
+
+export OMP_NUM_THREADS=8
+export MKL_NUM_THREADS=8
+
+export NCCL_DEBUG=WARN
+export NCCL_IB_DISABLE=1
+export NCCL_P2P_LEVEL=NVL
+
+echo "========================================"
+echo "Pillar-Merlin Training (2 GPU DDP)"
+echo "========================================"
+echo "Job ID:    $SLURM_JOB_ID"
+echo "Node:      $(hostname -s)"
+echo "GPUs:      $NGPUS"
+echo "Arguments: $@"
+echo "========================================"
+echo ""
+
+torchrun \
+    --standalone \
+    --nnodes=1 \
+    --nproc_per_node=$NGPUS \
+    /home/ld258/ipredict/oracle-ct/oracle_ct/train.py \
+    training.use_ddp=true \
+    model.model_repo_id=$PILLAR_MODEL \
+    "$@"

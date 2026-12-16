@@ -1,0 +1,40 @@
+# @package _global_
+
+# Merlin backbone — Full-Volume Attention: OracleCT_Merlin_UnaryAttnPool
+#
+# Merlin I3ResNet152 + learned attention over full 3D volume (no organ mask).
+# f3(1024) + f4(2048) = 3072-dim.
+#
+# Fine-tuning rationale (Merlin pretrained at LR=1e-5, AdamW, betas=(0.9,0.999)):
+#   Backbone LR = 1e-5 — match pretraining, preserve CT features.
+#   Head / score convs LR = 1e-4 (10× backbone) — fast adaptation from random init.
+#   Learnable tau (temperature) gets lower LR (0.3×) — starts near init_tau=0.7,
+#   should converge slowly without overshooting.
+
+model:
+  name: OracleCT_Merlin_UnaryAttnPool
+  num_diseases: 30
+  disease_names: null
+  freeze_backbone: false
+  use_checkpoint: true
+  learn_tau: true
+  init_tau: 0.7
+  merlin_ckpt: "/scratch/railabs/ld258/models/merlin/i3_resnet_clinical_longformer_best_clip_04-02-2024_23-21-36_epoch_99.pt"
+
+training:
+  max_epochs: 20
+  learning_rate: 1e-5
+  weight_decay: 1e-4
+  warmup_epochs: 2
+  optimizer: adamw
+  optimizer_betas: [0.9, 0.999]
+  scheduler: cosine
+  gradient_clip: 1.0
+  use_amp: true
+  use_group_lrs: true
+  head_lr_scale: 10.0       # score convs + heads: 1e-4
+  alpha_lr_scale: 0.3       # tau temperature: 3e-6 (very cautious)
+  min_lr_scale: 0.1
+
+logging:
+  use_wandb: false

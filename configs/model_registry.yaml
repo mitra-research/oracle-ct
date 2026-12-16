@@ -1,0 +1,27 @@
+# ORACLE-CT Model Weights Registry (MITRA & HuggingFace Hub)
+huggingface_repo: "lavsendahal/oracle-ct"
+local_release_dir: "/scratch/railabs/ld258/hf_releases/oracle-ct"
+pillar0_base_local: "/scratch/railabs/ld258/output/ct_triage/oracle-ct/pretrained_models/Pillar0-AbdomenCT"
+pillar0_base_hf: "YalaLab/Pillar0-AbdomenCT"
+
+flagship_variants:
+  dinov3-masked-attn:
+    architecture: "OracleCT_DINOv3_MaskedUnaryAttn"
+    macro_auroc: 0.8642
+    hf_subpath: "dinov3-masked-attn"
+  pillar-masked-attn:
+    architecture: "OracleCT_Pillar_MaskedAttn"
+    macro_auroc: 0.8627
+    hf_subpath: "pillar-masked-attn"
+  pillar-masked-attn-scalar:
+    architecture: "OracleCT_Pillar_MaskedAttnScalar"
+    macro_auroc: 0.8628
+    hf_subpath: "pillar-masked-attn-scalar"
+  merlin-masked-attn:
+    architecture: "OracleCT_Merlin_MaskedUnaryAttn"
+    macro_auroc: 0.8601
+    hf_subpath: "merlin-masked-attn"
+  resnet3d-masked-attn:
+    architecture: "OracleCT_ResNet3D_MaskedUnaryAttn"
+    macro_auroc: 0.8545
+    hf_subpath: "resnet3d-masked-attn"
