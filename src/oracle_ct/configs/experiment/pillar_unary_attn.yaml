@@ -19,7 +19,7 @@ model:
   name: OracleCT_Pillar_UnaryAttnPool
   num_diseases: 30
   disease_names: null               # null = use first 30 from ALL_DISEASES
-  model_repo_id: "/scratch/railabs/ld258/output/ct_triage/oracle-ct/pretrained_models/Pillar0-AbdomenCT"
+  model_repo_id: "${oc.env:PILLAR0_LOCAL_DIR,YalaLab/Pillar0-AbdomenCT}"
   model_revision: null
   freeze_backbone: false
   modality: abdomen_ct

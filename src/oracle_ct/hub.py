@@ -1,13 +1,14 @@
 """
-MITRA & HuggingFace Hub model loader for ORACLE-CT (DINOv3, Pillar-0, Merlin, ResNet3D).
+MITRA & HuggingFace Hub model loader for ORACLE-CT (DINOv3, Pillar-0, Merlin-I3D, ResNet3D).
 
-Loads inference-only `model.safetensors` + `config.json` either from a local staged release
-directory (`/scratch/railabs/ld258/hf_releases/oracle-ct`) or HuggingFace Hub (`lavsendahal/oracle-ct`).
+Loads inference-only `model.safetensors` + `config.json` either from HuggingFace Hub
+(`lavsendahal/oracle-ct`) or a local release directory.
 """
 
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple, Union
 
@@ -17,12 +18,21 @@ from safetensors.torch import load_file
 DEFAULT_HF_REPO = "lavsendahal/oracle-ct"
 
 
+def _resolve_repo_or_dir(repo_or_dir: Union[str, Path]) -> Union[str, Path]:
+    if str(repo_or_dir) == DEFAULT_HF_REPO and os.environ.get("ORACLE_CT_RELEASE_DIR"):
+        env_dir = Path(os.environ["ORACLE_CT_RELEASE_DIR"])
+        if env_dir.is_dir():
+            return env_dir
+    return repo_or_dir
+
+
 def load_oracle_ct_safetensors(
     repo_or_dir: Union[str, Path] = DEFAULT_HF_REPO,
     variant: str = "dinov3-masked-attn",
     token: Optional[str] = None,
 ) -> Tuple[Dict[str, torch.Tensor], Dict[str, Any]]:
     """Return `(state_dict, config_dict)` for any published ORACLE-CT variant."""
+    repo_or_dir = _resolve_repo_or_dir(repo_or_dir)
     p = Path(repo_or_dir)
     if p.is_dir():
         sub = p / variant if (p / variant / "model.safetensors").exists() else p
@@ -42,7 +52,7 @@ def load_oracle_ct_safetensors(
 
 def build_and_load_oracle_ct(
     variant: str = "dinov3-masked-attn",
-    repo_or_dir: Union[str, Path] = "/scratch/railabs/ld258/hf_releases/oracle-ct",
+    repo_or_dir: Union[str, Path] = DEFAULT_HF_REPO,
     device: Union[str, torch.device] = "cpu",
     strict: bool = True,
     token: Optional[str] = None,
@@ -84,7 +94,10 @@ def build_and_load_oracle_ct(
         from .models import merlin_oracle_ct as m_mer
 
         cls = getattr(m_mer, arch)
-        model = cls(num_diseases=n_labels)
+        if arch == "OracleCT_Merlin_GAP":
+            model = cls(num_diseases=n_labels, pretrained=False)
+        else:
+            model = cls(num_diseases=n_labels, disease_names=labels, pretrained=False)
     else:
         raise ValueError(f"Unsupported architecture_class '{arch}' in {variant}/config.json")
 

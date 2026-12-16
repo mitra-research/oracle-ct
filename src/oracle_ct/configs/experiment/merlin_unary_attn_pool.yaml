@@ -19,7 +19,7 @@ model:
   use_checkpoint: true
   learn_tau: true
   init_tau: 0.7
-  merlin_ckpt: "/scratch/railabs/ld258/models/merlin/i3_resnet_clinical_longformer_best_clip_04-02-2024_23-21-36_epoch_99.pt"
+  merlin_ckpt: "${oc.env:MERLIN_CKPT,}"
 
 training:
   max_epochs: 20

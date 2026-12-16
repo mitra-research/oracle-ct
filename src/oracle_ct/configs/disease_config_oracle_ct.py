@@ -14,8 +14,8 @@ Special cases where the standard triple doesn't apply:
   - bilateral kidneys  : left + right columns
   - global diseases    : empty — no organ anchor, scalars not used
 
-These features are all present in the oracle-ct minimal parquet:
-  /scratch/railabs/ld258/output/ct_triage/oracle-ct/data/merlin/features_minimal.parquet
+These features are all extracted directly by the CT-IDP organ morphology, vascular,
+and bone phenotype extractors (`features_combined.parquet`).
 """
 
 from __future__ import annotations

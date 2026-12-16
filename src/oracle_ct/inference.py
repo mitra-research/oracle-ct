@@ -58,7 +58,12 @@ _PILLAR_MODEL_NAMES = [
 
 
 def load_ids_from_file(path: str) -> List[str]:
-    with open(path, "r") as f:
+    p = Path(path)
+    if not p.exists():
+        repo_cand = Path(__file__).resolve().parents[2] / path
+        if repo_cand.exists():
+            p = repo_cand
+    with open(p, "r") as f:
         return [line.strip() for line in f if line.strip()]
 
 

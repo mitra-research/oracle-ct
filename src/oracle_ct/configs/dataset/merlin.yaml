@@ -1,21 +1,11 @@
 # @package _global_
-# Merlin Dataset Configuration
-# Internal dataset for training and validation
+# Stanford MERLIN Abdominal CT Dataset Configuration (n=25,275; 30 clinical findings)
 
 paths:
-  # Data packs (preprocessed CT volumes)
-  pack_root: /cachedata/ld258/merlin/packs
-
-  # Pillar-0 specific: 384³ RAVE LZ4 packs (used only by OracleCT_Pillar_* models)
-  pillar_pack_root: /cachedata/ld258/merlin/pillar_packs_384
-
-  # Scalar features from radiomics pipeline
-  features_parquet: /scratch/railabs/ld258/output/ct_triage/phenoct/merlin/features_v2/features_combined.parquet
-
-  # Disease labels
-  labels_csv: /scratch/railabs/SHARED/data/ct_images/public/merlinabdominalctdataset/zero_shot_findings_disease_cls.csv
-
-  # Train/Val/Test splits
-  train_ids: /home/ld258/cvit/ipredict/oracle-ct/splits/train_ids.txt
-  val_ids: /home/ld258/cvit/ipredict/oracle-ct/splits/val_ids.txt
-  test_ids: /home/ld258/cvit/ipredict/oracle-ct/splits/test_ids.txt
+  pack_root: ${oc.env:ORACLE_CT_PACK_ROOT,./data/merlin/packs}
+  pillar_pack_root: ${oc.env:ORACLE_CT_PILLAR_PACK_ROOT,./data/merlin/pillar_packs_384}
+  features_parquet: ${oc.env:ORACLE_CT_FEATURES_PARQUET,./data/merlin/features_combined.parquet}
+  labels_csv: ${oc.env:ORACLE_CT_LABELS_CSV,./data/merlin/zero_shot_findings_disease_cls.csv}
+  train_ids: splits/train_ids.txt
+  val_ids: splits/val_ids.txt
+  test_ids: splits/test_ids.txt

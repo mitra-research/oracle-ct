@@ -16,17 +16,25 @@ venv/
 *.nii.gz
 *.dcm
 *.dicom
+*.mha
+*.nrrd
 *.tar.lz4
 *.parquet
+data/
 
-# --- Model Weights & Vendor Clones (stored on HuggingFace Hub / vendors) ---
+# --- Model Checkpoints & Staged Release Bundles (hosted on HuggingFace Hub) ---
 *.pt
 *.pth
 *.ckpt
 *.safetensors
+*.pkl
+*.joblib
 *.npy
 *.npz
-/vendors/
+*.zip
+*.tar.gz
+releases/
+vendors/
 
 # --- Secrets & Credentials (NEVER commit) ---
 .env
@@ -37,15 +45,14 @@ venv/
 *credential*
 *token*
 
-# --- Manuscript & Paper Scripts (managed via Google Drive + MITRA, excluded from code Git) ---
-/paper/
-
-# --- Cluster Logs & Runtime Outputs ---
+# --- Runtime & Verification Outputs ---
 *.log
 *.out
 *.err
 logs/
 outputs/
 runs/
+runs_resnet/
+live_verification_out/
 wandb/
 .DS_Store

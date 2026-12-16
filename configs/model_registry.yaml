@@ -1,27 +1,98 @@
 # ORACLE-CT Model Weights Registry (MITRA & HuggingFace Hub)
 huggingface_repo: "lavsendahal/oracle-ct"
-local_release_dir: "/scratch/railabs/ld258/hf_releases/oracle-ct"
-pillar0_base_local: "/scratch/railabs/ld258/output/ct_triage/oracle-ct/pretrained_models/Pillar0-AbdomenCT"
+local_release_dir: "${ORACLE_CT_RELEASE_DIR:-./releases/oracle-ct}"
 pillar0_base_hf: "YalaLab/Pillar0-AbdomenCT"
+merlin_base_hf: "stanfordmimi/Merlin"
 
-flagship_variants:
-  dinov3-masked-attn:
-    architecture: "OracleCT_DINOv3_MaskedUnaryAttn"
-    macro_auroc: 0.8642
-    hf_subpath: "dinov3-masked-attn"
-  pillar-masked-attn:
-    architecture: "OracleCT_Pillar_MaskedAttn"
-    macro_auroc: 0.8627
-    hf_subpath: "pillar-masked-attn"
+variants:
   pillar-masked-attn-scalar:
     architecture: "OracleCT_Pillar_MaskedAttnScalar"
-    macro_auroc: 0.8628
-    hf_subpath: "pillar-masked-attn-scalar"
+    backbone: "Pillar0-AbdomenCT"
+    val_macro_auroc: 0.8628
+    merlin_test_macro_auroc: 0.8579
+    requires_masks: true
+    requires_scalars: true
+  pillar-masked-attn:
+    architecture: "OracleCT_Pillar_MaskedAttn"
+    backbone: "Pillar0-AbdomenCT"
+    val_macro_auroc: 0.8627
+    merlin_test_macro_auroc: 0.8578
+    requires_masks: true
+    requires_scalars: false
+  pillar-unary-attn:
+    architecture: "OracleCT_Pillar_UnaryAttnPool"
+    backbone: "Pillar0-AbdomenCT"
+    val_macro_auroc: 0.8528
+    merlin_test_macro_auroc: 0.8473
+    requires_masks: false
+    requires_scalars: false
+  pillar-gap:
+    architecture: "OracleCT_Pillar_GAP"
+    backbone: "Pillar0-AbdomenCT"
+    val_macro_auroc: 0.8078
+    merlin_test_macro_auroc: 0.8003
+    requires_masks: false
+    requires_scalars: false
+  dinov3-masked-attn:
+    architecture: "OracleCT_DINOv3_MaskedUnaryAttn"
+    backbone: "DINOv3-ViT-S/16"
+    val_macro_auroc: 0.8642
+    merlin_test_macro_auroc: 0.8576
+    requires_masks: true
+    requires_scalars: false
+  dinov3-masked-attn-scalar:
+    architecture: "OracleCT_DINOv3_MaskedUnaryAttnScalar"
+    backbone: "DINOv3-ViT-S/16"
+    val_macro_auroc: 0.8607
+    merlin_test_macro_auroc: 0.8551
+    requires_masks: true
+    requires_scalars: true
+  dinov3-unary-attn:
+    architecture: "OracleCT_DINOv3_UnaryAttnPool"
+    backbone: "DINOv3-ViT-S/16"
+    val_macro_auroc: 0.8496
+    merlin_test_macro_auroc: 0.8428
+    requires_masks: false
+    requires_scalars: false
+  dinov3-gap:
+    architecture: "OracleCT_DINOv3_GAP"
+    backbone: "DINOv3-ViT-S/16"
+    val_macro_auroc: 0.8477
+    merlin_test_macro_auroc: 0.8380
+    requires_masks: false
+    requires_scalars: false
   merlin-masked-attn:
     architecture: "OracleCT_Merlin_MaskedUnaryAttn"
-    macro_auroc: 0.8601
-    hf_subpath: "merlin-masked-attn"
+    backbone: "Merlin-I3ResNet152"
+    val_macro_auroc: 0.8601
+    merlin_test_macro_auroc: 0.8541
+    requires_masks: true
+    requires_scalars: false
+  merlin-unary-attn:
+    architecture: "OracleCT_Merlin_UnaryAttnPool"
+    backbone: "Merlin-I3ResNet152"
+    val_macro_auroc: 0.8419
+    merlin_test_macro_auroc: 0.8351
+    requires_masks: false
+    requires_scalars: false
+  merlin-gap:
+    architecture: "OracleCT_Merlin_GAP"
+    backbone: "Merlin-I3ResNet152"
+    val_macro_auroc: 0.8338
+    merlin_test_macro_auroc: 0.8229
+    requires_masks: false
+    requires_scalars: false
   resnet3d-masked-attn:
     architecture: "OracleCT_ResNet3D_MaskedUnaryAttn"
-    macro_auroc: 0.8545
-    hf_subpath: "resnet3d-masked-attn"
+    backbone: "I3ResNet3D"
+    val_macro_auroc: 0.8545
+    merlin_test_macro_auroc: 0.8482
+    requires_masks: true
+    requires_scalars: false
+  resnet3d-gap:
+    architecture: "OracleCT_ResNet3D_GAP"
+    backbone: "I3ResNet3D"
+    val_macro_auroc: 0.8356
+    merlin_test_macro_auroc: 0.8288
+    requires_masks: false
+    requires_scalars: false

@@ -1,4 +1,4 @@
-# Janus Training Configuration
+# ORACLE-CT Training Configuration
 # Main config file - override via experiment configs
 
 defaults:
@@ -13,7 +13,7 @@ paths:
 
   # Output (on scratch, not in code directory)
   checkpoint: null
-  output_root: /scratch/railabs/ld258/output/ct_triage/oracle-ct/runs/
+  output_root: ${oc.env:ORACLE_CT_RUNS_DIR,./runs}
 
 # Dataset
 dataset:
@@ -111,7 +111,7 @@ training:
 # Logging
 logging:
   use_wandb: true
-  wandb_project: janus
+  wandb_project: oracle-ct
   wandb_entity: null
   log_every_n_steps: 50
 

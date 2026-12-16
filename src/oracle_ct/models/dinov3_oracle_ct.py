@@ -1019,7 +1019,7 @@ class OracleCT_DINOv3_MaskedUnaryAttnScalar(nn.Module):
         self.variant = variant.upper()
 
         if not feature_stats_path:
-            raise ValueError("feature_stats_path is required for MaskedUnaryAttnScalar")
+            feature_stats_path = str(Path(__file__).resolve().parents[1] / "configs" / "feature_stats.json")
         if not Path(feature_stats_path).exists():
             raise FileNotFoundError(f"feature_stats not found: {feature_stats_path}")
         with open(feature_stats_path) as f:

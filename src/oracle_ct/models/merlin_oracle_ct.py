@@ -30,9 +30,8 @@ Key differences vs OracleCT_ResNet3D:
   - freeze_backbone default: False (fine-tune from CT-pretrained weights)
   - Trunk weights: extracted from encode_image.i3_resnet.* prefix in ckpt
 
-Checkpoint path (set via env var or constructor arg):
-  /scratch/railabs/ld258/models/merlin/
-      i3_resnet_clinical_longformer_best_clip_04-02-2024_23-21-36_epoch_99.pt
+Checkpoint path (set via MERLIN_CKPT env var, constructor arg, or auto-downloaded from stanfordmimi/Merlin):
+  i3_resnet_clinical_longformer_best_clip_04-02-2024_23-21-36_epoch_99.pt
 """
 
 import json
@@ -61,13 +60,8 @@ from .resnet3d_oracle_ct import (
     IMN_STD,
 )
 
-# ---------------------------------------------------------------------------
-# Default checkpoint path (override via constructor or env var)
-# ---------------------------------------------------------------------------
-_DEFAULT_CKPT = (
-    "/scratch/railabs/ld258/models/merlin/"
-    "i3_resnet_clinical_longformer_best_clip_04-02-2024_23-21-36_epoch_99.pt"
-)
+_MERLIN_HF_REPO = "stanfordmimi/Merlin"
+_MERLIN_CKPT_FILENAME = "i3_resnet_clinical_longformer_best_clip_04-02-2024_23-21-36_epoch_99.pt"
 
 # ResNet152 channel dims (fixed — Merlin only ships ResNet152)
 _CH3 = 1024   # layer3 output channels
@@ -79,36 +73,33 @@ _CH4 = 2048   # layer4 output channels
 # ---------------------------------------------------------------------------
 
 def _build_merlin_trunk(
-    ckpt_path: str,
+    ckpt_path: str = "",
     use_checkpoint: bool = True,
+    pretrained: bool = True,
 ) -> I3ResNetTrunk:
     """
-    Build an I3ResNetTrunk (ResNet152) and load Merlin CT-pretrained weights.
+    Build an I3ResNetTrunk (ResNet152) and optionally load Merlin CT-pretrained weights.
 
-    The Merlin checkpoint stores the image encoder under:
-        encode_image.i3_resnet.*
-    We strip that prefix, skip the extra heads (classifier, contrastive_head,
-    avgpool, fc), and load the trunk weights with strict=False.
+    When `pretrained=False` (e.g., when loading fine-tuned ORACLE-CT safetensors via hub.py),
+    builds the uninitialized trunk directly without requiring the upstream CLIP checkpoint.
     """
     from torchvision import models as tvm
 
-    # Build trunk from ResNet152 (ImageNet init — will be overwritten)
+    if not pretrained:
+        r2d = tvm.resnet152(weights=None)
+        return I3ResNetTrunk(r2d, use_checkpoint=use_checkpoint)
+
     r2d = tvm.resnet152(weights=tvm.ResNet152_Weights.IMAGENET1K_V1)
     trunk = I3ResNetTrunk(r2d, use_checkpoint=use_checkpoint)
 
-    # Load Merlin checkpoint
-    ckpt = Path(ckpt_path)
-    if not ckpt.exists():
-        raise FileNotFoundError(
-            f"Merlin checkpoint not found at {ckpt_path}.\n"
-            f"Download with:\n"
-            f"  python -c \"from huggingface_hub import hf_hub_download; "
-            f"hf_hub_download('stanfordmimi/Merlin', "
-            f"'i3_resnet_clinical_longformer_best_clip_04-02-2024_23-21-36_epoch_99.pt', "
-            f"local_dir='/scratch/railabs/ld258/models/merlin')\""
-        )
+    if ckpt_path and Path(ckpt_path).exists():
+        ckpt = Path(ckpt_path)
+    else:
+        from huggingface_hub import hf_hub_download
 
-    print(f"  Loading Merlin checkpoint from {ckpt_path} ...")
+        ckpt = Path(hf_hub_download(repo_id=_MERLIN_HF_REPO, filename=_MERLIN_CKPT_FILENAME))
+
+    print(f"  Loading Merlin checkpoint from {ckpt} ...")
     state = torch.load(str(ckpt), map_location="cpu")
 
     # Strip encode_image.i3_resnet. prefix; skip heads
@@ -151,14 +142,15 @@ class OracleCT_Merlin_GAP(nn.Module):
         freeze_backbone: bool  = False,
         use_checkpoint:  bool  = True,
         merlin_ckpt:     str   = "",
+        pretrained:      bool  = True,
     ):
         super().__init__()
         self.num_diseases    = num_diseases
         self.freeze_backbone = freeze_backbone
         self.hidden_dim      = _CH4   # 2048
 
-        ckpt = merlin_ckpt or os.environ.get("MERLIN_CKPT", _DEFAULT_CKPT)
-        self.trunk = _build_merlin_trunk(ckpt, use_checkpoint=use_checkpoint)
+        ckpt = merlin_ckpt or os.environ.get("MERLIN_CKPT", "")
+        self.trunk = _build_merlin_trunk(ckpt, use_checkpoint=use_checkpoint, pretrained=pretrained)
 
         if freeze_backbone:
             for p in self.trunk.parameters():
@@ -216,6 +208,7 @@ class OracleCT_Merlin_UnaryAttnPool(nn.Module):
         init_tau:        float = 0.7,
         fixed_tau:       float = 1.0,
         merlin_ckpt:     str   = "",
+        pretrained:      bool  = True,
     ):
         super().__init__()
         self.num_diseases    = num_diseases
@@ -225,8 +218,8 @@ class OracleCT_Merlin_UnaryAttnPool(nn.Module):
         self.freeze_backbone = freeze_backbone
         self.hidden_dim      = _CH3 + _CH4   # 3072
 
-        ckpt = merlin_ckpt or os.environ.get("MERLIN_CKPT", _DEFAULT_CKPT)
-        self.trunk = _build_merlin_trunk(ckpt, use_checkpoint=use_checkpoint)
+        ckpt = merlin_ckpt or os.environ.get("MERLIN_CKPT", "")
+        self.trunk = _build_merlin_trunk(ckpt, use_checkpoint=use_checkpoint, pretrained=pretrained)
 
         if freeze_backbone:
             for p in self.trunk.parameters():
@@ -327,6 +320,7 @@ class OracleCT_Merlin_MaskedUnaryAttn(nn.Module):
         init_inside:     float = 0.8,
         init_outside:    float = 0.2,
         merlin_ckpt:     str   = "",
+        pretrained:      bool  = True,
     ):
         super().__init__()
         self.num_diseases    = num_diseases
@@ -337,8 +331,8 @@ class OracleCT_Merlin_MaskedUnaryAttn(nn.Module):
         self.freeze_backbone = freeze_backbone
         self.hidden_dim      = _CH3 + _CH4   # 3072
 
-        ckpt = merlin_ckpt or os.environ.get("MERLIN_CKPT", _DEFAULT_CKPT)
-        self.trunk = _build_merlin_trunk(ckpt, use_checkpoint=use_checkpoint)
+        ckpt = merlin_ckpt or os.environ.get("MERLIN_CKPT", "")
+        self.trunk = _build_merlin_trunk(ckpt, use_checkpoint=use_checkpoint, pretrained=pretrained)
 
         if freeze_backbone:
             for p in self.trunk.parameters():

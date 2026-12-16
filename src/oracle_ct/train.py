@@ -435,46 +435,6 @@ def build_model(cfg: DictConfig) -> nn.Module:
             init_outside=cfg.model.get("init_outside", 0.2),
             merlin_ckpt=cfg.model.get("merlin_ckpt", ""),
         )
-    # ------------------------------------------------------------------
-    # Pillar-Merlin models (Pillar backbone, Merlin-format packs)
-    # ------------------------------------------------------------------
-    elif model_name == "OracleCT_PillarMerlin_GAP":
-        from oracle_ct.models.pillar_merlinprep_oracle_ct import OracleCT_PillarMerlin_GAP
-        model = OracleCT_PillarMerlin_GAP(
-            num_diseases=cfg.model.num_diseases,
-            disease_names=cfg.model.get("disease_names", None),
-            model_repo_id=cfg.model.get("model_repo_id", "YalaLab/Pillar0-AbdomenCT"),
-            model_revision=cfg.model.get("model_revision", None),
-            freeze_backbone=cfg.model.get("freeze_backbone", False),
-            use_gradient_checkpointing=cfg.model.get("use_gradient_checkpointing", False),
-        )
-    elif model_name == "OracleCT_PillarMerlin_UnaryAttnPool":
-        from oracle_ct.models.pillar_merlinprep_oracle_ct import OracleCT_PillarMerlin_UnaryAttnPool
-        model = OracleCT_PillarMerlin_UnaryAttnPool(
-            num_diseases=cfg.model.num_diseases,
-            disease_names=cfg.model.get("disease_names", None),
-            model_repo_id=cfg.model.get("model_repo_id", "YalaLab/Pillar0-AbdomenCT"),
-            model_revision=cfg.model.get("model_revision", None),
-            freeze_backbone=cfg.model.get("freeze_backbone", False),
-            learn_tau=cfg.model.get("learn_tau", True),
-            init_tau=cfg.model.get("init_tau", 0.7),
-            use_gradient_checkpointing=cfg.model.get("use_gradient_checkpointing", False),
-        )
-    elif model_name == "OracleCT_PillarMerlin_MaskedUnaryAttn":
-        from oracle_ct.models.pillar_merlinprep_oracle_ct import OracleCT_PillarMerlin_MaskedUnaryAttn
-        model = OracleCT_PillarMerlin_MaskedUnaryAttn(
-            num_diseases=cfg.model.num_diseases,
-            disease_names=cfg.model.get("disease_names", None),
-            model_repo_id=cfg.model.get("model_repo_id", "YalaLab/Pillar0-AbdomenCT"),
-            model_revision=cfg.model.get("model_revision", None),
-            freeze_backbone=cfg.model.get("freeze_backbone", False),
-            learn_tau=cfg.model.get("learn_tau", True),
-            init_tau=cfg.model.get("init_tau", 0.7),
-            use_mask_bias=cfg.model.get("use_mask_bias", True),
-            init_inside=cfg.model.get("init_inside", 0.8),
-            init_outside=cfg.model.get("init_outside", 0.2),
-            use_gradient_checkpointing=cfg.model.get("use_gradient_checkpointing", False),
-        )
     else:
         raise ValueError(f"Unknown model: {model_name}")
 

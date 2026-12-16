@@ -59,9 +59,11 @@ import numpy as np
 # ---------------------------------------------------------------------------
 # Add RAVE to sys.path so rve can be imported
 # ---------------------------------------------------------------------------
+_REPO_ROOT = Path(__file__).resolve().parents[3]
 for _cand_rave in [
     os.environ.get("RAVE_DIR", ""),
-    str(Path(__file__).resolve().parents[3] / "vendors" / "rave"),
+    str(_REPO_ROOT / "vendors" / "rave"),
+    str(_REPO_ROOT.parent / "_paper_archives" / "oracle-ct" / "vendors_offline" / "vendors" / "rave"),
     str(Path(__file__).resolve().parent.parent.parent / "rave"),
 ]:
     if _cand_rave and Path(_cand_rave).exists() and _cand_rave not in sys.path:

@@ -52,6 +52,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 for _cand_pf in [
     os.environ.get("PILLAR_FINETUNE_DIR", ""),
     str(_REPO_ROOT / "vendors" / "pillar-finetune"),
+    str(_REPO_ROOT.parent / "_paper_archives" / "oracle-ct" / "vendors_offline" / "vendors" / "pillar-finetune"),
     str(Path(__file__).resolve().parent.parent.parent / "pillar-finetune"),
 ]:
     if _cand_pf and Path(_cand_pf).exists() and _cand_pf not in sys.path:
@@ -201,13 +202,10 @@ def _build_pillar_backbone(
             "easydict is required for Pillar backbone. Install with: pip install easydict"
         )
 
-    local_pillar0 = os.environ.get(
-        "PILLAR0_LOCAL_DIR",
-        "/scratch/railabs/ld258/output/ct_triage/oracle-ct/pretrained_models/Pillar0-AbdomenCT",
-    )
+    local_pillar0 = os.environ.get("PILLAR0_LOCAL_DIR", "")
     resolved_repo = (
         local_pillar0
-        if (model_repo_id == DEFAULT_REPO_ID and Path(local_pillar0).is_dir())
+        if (model_repo_id == DEFAULT_REPO_ID and local_pillar0 and Path(local_pillar0).is_dir())
         else model_repo_id
     )
     if Path(resolved_repo).is_dir():
@@ -656,7 +654,7 @@ class OracleCT_Pillar_MaskedAttnScalar(nn.Module):
 
         # Feature stats for z-score normalisation
         if not feature_stats_path:
-            raise ValueError("feature_stats_path is required for OracleCT_Pillar_MaskedAttnScalar")
+            feature_stats_path = str(Path(__file__).resolve().parents[1] / "configs" / "feature_stats.json")
         if not Path(feature_stats_path).exists():
             raise FileNotFoundError(f"feature_stats not found: {feature_stats_path}")
         with open(feature_stats_path) as f:

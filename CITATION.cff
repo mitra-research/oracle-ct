@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use ORACLE-CT in your research, please cite it using the metadata below."
+title: "ORACLE-CT: Organ-Routed Attention for Multi-Backbone 3D CT Disease Classification"
+abstract: "Backbone-agnostic organ-routed spatial attention pooling across 3D and 2.5D CT vision/foundation encoders (Pillar-0, DINOv3, Merlin-I3D, and ResNet3D) for 30-disease abdominal CT classification."
+type: software
+version: "1.0.0"
+date-released: "2026-03-01"
+license: Apache-2.0
+repository-code: "https://github.com/lavsendahal/oracle-ct"
+url: "https://huggingface.co/lavsendahal/oracle-ct"
+keywords:
+  - computed-tomography
+  - organ-attention
+  - foundation-models
+  - pillar-0
+  - dinov3
+  - radiology
+authors:
+  - family-names: Dahal
+    given-names: Lavsen
+    orcid: "https://orcid.org/0000-0002-8991-759X"
+    affiliation: "Center for Virtual Imaging Trials, Department of Radiology, Duke University"
