@@ -58,9 +58,9 @@ def worker_init(args_dict):
     """Initialize worker process."""
     global _worker_packer, _worker_output_root, _worker_overwrite
 
-    repo_root = Path(__file__).resolve().parents[2]
-    if str(repo_root) not in sys.path:
-        sys.path.insert(0, str(repo_root))
+    src_root = Path(__file__).resolve().parents[1] / "src"
+    if str(src_root) not in sys.path:
+        sys.path.insert(0, str(src_root))
     from oracle_ct.datamodules.packing import JanusPacker
 
     _worker_packer = JanusPacker(
@@ -122,6 +122,7 @@ def main():
     parser.add_argument("--num_workers", type=int, default=64)
     parser.add_argument("--overwrite", action="store_true")
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--ids_file", type=str, default=None, help="Optional text file of case_ids (one per line) to pack")
     args = parser.parse_args()
 
     # Paths
@@ -140,6 +141,10 @@ def main():
     
     # Find cases
     pairs = find_cases(image_root, seg_root, body_mask_root, kidney_cyst_root)
+    if args.ids_file:
+        allow_ids = {ln.strip() for ln in Path(args.ids_file).read_text().splitlines() if ln.strip()}
+        pairs = [p for p in pairs if p["case_id"] in allow_ids]
+        print(f"Filtered via {args.ids_file} to {len(pairs)} cases")
     print(f"\nFound {len(pairs)} cases")
     
     if args.limit:

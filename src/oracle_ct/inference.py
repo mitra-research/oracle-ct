@@ -72,6 +72,9 @@ def _strip_module_prefix(state_dict: Dict[str, torch.Tensor]) -> Dict[str, torch
 
 
 def load_checkpoint_state_dict(ckpt_path: str) -> Tuple[Dict[str, torch.Tensor], Dict[str, Any]]:
+    if str(ckpt_path).endswith(".safetensors"):
+        from safetensors.torch import load_file
+        return _strip_module_prefix(load_file(ckpt_path)), {}
     ckpt = torch.load(ckpt_path, map_location="cpu")
     if isinstance(ckpt, dict) and "model_state_dict" in ckpt:
         state_dict = ckpt["model_state_dict"]
@@ -90,13 +93,11 @@ def load_checkpoint_state_dict(ckpt_path: str) -> Tuple[Dict[str, torch.Tensor],
 
 @hydra.main(version_base=None, config_path="configs", config_name="config")
 def main(cfg: DictConfig):
-    # Load disease config from LR pipeline output
+    # Load disease config if explicitly overridden; otherwise bundled disease_config_oracle_ct is active
     disease_config_path = cfg.paths.get("disease_config")
     if disease_config_path:
         load_config_globally(disease_config_path)
         print(f"\n✓ Loaded disease config from: {disease_config_path}")
-    else:
-        raise ValueError("paths.disease_config is required for inference")
 
     use_ddp = cfg.training.get("use_ddp", False)
 
