@@ -6,7 +6,7 @@ type: software
 version: "1.0.0"
 date-released: "2026-03-01"
 license: Apache-2.0
-repository-code: "https://github.com/lavsendahal/oracle-ct"
+repository-code: "https://github.com/mitrasilico/oracle-ct"
 url: "https://huggingface.co/lavsendahal/oracle-ct"
 keywords:
   - computed-tomography
