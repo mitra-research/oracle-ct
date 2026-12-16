@@ -49,7 +49,7 @@ Window order (matches Pillar-0 training):
 import os
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional, Any, Tuple
 
 import torch
 from torch.utils.data import Dataset, DataLoader
@@ -282,6 +282,18 @@ class PillarDataset(Dataset):
 # COLLATE FUNCTION (same structure as janus_collate_fn)
 # =============================================================================
 
+def _align_mask_3d(t: torch.Tensor, target: Tuple[int, int, int] = (160, 224, 224)) -> torch.Tensor:
+    _, d, h, w = t.shape
+    td, th, tw = target
+    if (d, h, w) == (td, th, tw):
+        return t
+    t = t[:, :td, :th, :tw]
+    _, d, h, w = t.shape
+    if (d, h, w) != (td, th, tw):
+        t = torch.nn.functional.pad(t, (0, tw - w, 0, th - h, 0, td - d))
+    return t
+
+
 def pillar_collate_fn(batch: List[Dict]) -> Dict[str, Any]:
     """
     Collate function for PillarDataset.
@@ -291,7 +303,7 @@ def pillar_collate_fn(batch: List[Dict]) -> Dict[str, Any]:
     from .roi_utils import create_disease_rois_batch  # local import to avoid circular
 
     images = torch.stack([b["image"] for b in batch])    # [B, 11, 384, 384, 384]
-    masks = torch.stack([b["masks"] for b in batch])     # [B, 20, D, H, W]
+    masks = torch.stack([_align_mask_3d(b["masks"]) for b in batch])  # [B, 20, D, H, W]
     labels = torch.stack([b["labels"] for b in batch])   # [B, num_diseases]
 
     features_rows = [b["features_row"] for b in batch]

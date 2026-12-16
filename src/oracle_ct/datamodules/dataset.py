@@ -28,7 +28,7 @@ from torch.utils.data import Dataset, DataLoader
 import pandas as pd
 import numpy as np
 from pathlib import Path
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional, Any, Tuple
 import json
 
 from .augmentation import apply_augmentation
@@ -223,6 +223,19 @@ class JanusDataset(Dataset):
         return self.disease_names
 
 
+def _align_spatial_3d(t: torch.Tensor, target: Tuple[int, int, int] = (160, 224, 224)) -> torch.Tensor:
+    """Ensure [C, D, H, W] matches target spatial shape after +-1 voxel scipy.zoom rounding."""
+    _, d, h, w = t.shape
+    td, th, tw = target
+    if (d, h, w) == (td, th, tw):
+        return t
+    t = t[:, :td, :th, :tw]
+    _, d, h, w = t.shape
+    if (d, h, w) != (td, th, tw):
+        t = torch.nn.functional.pad(t, (0, tw - w, 0, th - h, 0, td - d))
+    return t
+
+
 def janus_collate_fn(batch: List[Dict]) -> Dict[str, Any]:
     """
     Custom collate function for Janus dataset.
@@ -230,9 +243,9 @@ def janus_collate_fn(batch: List[Dict]) -> Dict[str, Any]:
     Handles variable-size metadata while stacking tensors.
     Also creates disease_rois from features_row + metadata.
     """
-    # Stack tensors
-    images = torch.stack([b["image"] for b in batch])
-    masks = torch.stack([b["masks"] for b in batch])
+    # Stack tensors (align +-1 voxel scipy.zoom rounding to (160, 224, 224))
+    images = torch.stack([_align_spatial_3d(b["image"]) for b in batch])
+    masks = torch.stack([_align_spatial_3d(b["masks"]) for b in batch])
     labels = torch.stack([b["labels"] for b in batch])
 
     # Keep features_row as list (pandas Series - can't stack)
