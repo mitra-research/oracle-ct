@@ -1,5 +1,5 @@
 # ORACLE-CT Model Weights Registry (MITRA & HuggingFace Hub)
-huggingface_repo: "lavsendahal/oracle-ct"
+huggingface_repo: "mitra-research/oracle-ct"
 local_release_dir: "${ORACLE_CT_RELEASE_DIR:-./releases/oracle-ct}"
 pillar0_base_hf: "YalaLab/Pillar0-AbdomenCT"
 merlin_base_hf: "stanfordmimi/Merlin"
@@ -35,28 +35,28 @@ variants:
     requires_scalars: false
   dinov3-masked-attn:
     architecture: "OracleCT_DINOv3_MaskedUnaryAttn"
-    backbone: "DINOv3-ViT-S/16"
+    backbone: "DINOv3-ViT-B/16"
     val_macro_auroc: 0.8642
     merlin_test_macro_auroc: 0.8576
     requires_masks: true
     requires_scalars: false
   dinov3-masked-attn-scalar:
     architecture: "OracleCT_DINOv3_MaskedUnaryAttnScalar"
-    backbone: "DINOv3-ViT-S/16"
+    backbone: "DINOv3-ViT-B/16"
     val_macro_auroc: 0.8607
     merlin_test_macro_auroc: 0.8551
     requires_masks: true
     requires_scalars: true
   dinov3-unary-attn:
     architecture: "OracleCT_DINOv3_UnaryAttnPool"
-    backbone: "DINOv3-ViT-S/16"
+    backbone: "DINOv3-ViT-B/16"
     val_macro_auroc: 0.8496
     merlin_test_macro_auroc: 0.8428
     requires_masks: false
     requires_scalars: false
   dinov3-gap:
     architecture: "OracleCT_DINOv3_GAP"
-    backbone: "DINOv3-ViT-S/16"
+    backbone: "DINOv3-ViT-B/16"
     val_macro_auroc: 0.8477
     merlin_test_macro_auroc: 0.8380
     requires_masks: false

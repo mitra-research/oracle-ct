@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "oracle-ct"
 version = "1.0.0"
-description = "ORACLE-CT: Organ-Aware Attention and Anatomically Informed Feature Aggregation for 3D CT Classification"
+description = "ORACLE-CT: Organ-Routed Attention for 3D CT Disease Classification"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}
@@ -14,9 +14,12 @@ authors = [
 ]
 dependencies = [
   "torch>=2.1",
-  "transformers>=4.40",
+  "torchvision>=0.16",
+  "transformers>=4.56.0",
   "safetensors>=0.4",
-  "huggingface_hub>=0.20",
+  "huggingface_hub>=0.24",
+  "einops>=0.7",
+  "timm>=0.9.12",
   "hydra-core>=1.3",
   "omegaconf>=2.3",
   "nibabel>=5.0",
@@ -26,9 +29,17 @@ dependencies = [
   "scikit-learn>=1.3",
 ]
 
+[project.optional-dependencies]
+pillar-sitk = ["SimpleITK>=2.2", "lz4>=4.3"]
+segment = ["TotalSegmentator>=2.5.0"]
+
 [project.urls]
-Repository = "https://github.com/mitrasilico/oracle-ct"
-Models = "https://huggingface.co/lavsendahal/oracle-ct"
+Repository = "https://github.com/mitra-research/oracle-ct"
+Models = "https://huggingface.co/mitra-research/oracle-ct"
+Demo = "https://huggingface.co/spaces/mitra-research/oracle-ct"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+oracle_ct = ["configs/*.json", "configs/*.yaml", "configs/*/*.yaml", "models/_pillar_arch/*.json", "models/_pillar_arch/LICENSE*"]

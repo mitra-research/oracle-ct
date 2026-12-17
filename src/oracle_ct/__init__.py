@@ -1,29 +1,30 @@
-# janus/__init__.py
 """
-OracleCT: Neuro-Symbolic CT Disease Classification
+ORACLE-CT: Organ-Routed Attention for 3D CT Disease Classification.
 
-Four progressive model variants (DINOv3 and ResNet3D backbones):
-1. GAP Baseline:           + Global Average Pooling (uniform)
-2. UnaryAttnPool:          + Learned full-volume attention (no organ mask)
-3. MaskedUnaryAttn:        + Organ-guided attention (organ mask prior)
-4. MaskedUnaryAttnScalar:  + Scalar features (HU, volume, diameters)
-
-Key Features:
-- 30 disease classification from CT scans
-- 14-channel organ segmentation masks
-- Body-size normalized volume features
-- Liver-spleen HU comparison for steatosis detection
-- Precise ROI attention for appendicitis
-- SBO diameter ratio (small_bowel / colon)
-
-Usage:
-    from oracle_ct.models import build_model_from_config
-    from oracle_ct.datamodules import JanusDataset
-
-    model = build_model_from_config({
-        "model_type": "masked_unary_attn_scalar",
-        "num_diseases": 30,
-    })
+Provides 13 pretrained variants across four 3D and 2.5D CT backbones:
+  - Pillar-0 (`384^3`, 11-window): `pillar-masked-attn-scalar`, `pillar-masked-attn`, `pillar-unary-attn`, `pillar-gap`
+  - DINOv3 (`ViT-B/16`, 2.5D): `dinov3-masked-attn`, `dinov3-masked-attn-scalar`, `dinov3-unary-attn`, `dinov3-gap`
+  - Merlin-I3D (`I3ResNet152`): `merlin-masked-attn`, `merlin-unary-attn`, `merlin-gap`
+  - ResNet3D (`I3ResNet152`): `resnet3d-masked-attn`, `resnet3d-gap`
 """
+
+from .hub import (
+    DEFAULT_HF_REPO,
+    build_and_load_oracle_ct,
+    list_available_models,
+    load_oracle_ct_safetensors,
+    load_pretrained,
+)
+from .single_scan import predict_single_ct
 
 __version__ = "1.0.0"
+
+__all__ = [
+    "__version__",
+    "DEFAULT_HF_REPO",
+    "build_and_load_oracle_ct",
+    "list_available_models",
+    "load_oracle_ct_safetensors",
+    "load_pretrained",
+    "predict_single_ct",
+]

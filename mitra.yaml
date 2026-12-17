@@ -24,7 +24,7 @@ exposed_views:
     location: README.md
   - title: ORACLE-CT HuggingFace Model Registry
     view_kind: artifact
-    description: Pretrained safetensors registry for lavsendahal/oracle-ct
+    description: Pretrained safetensors registry for mitra-research/oracle-ct
     location: configs/model_registry.yaml
 sandbox_verbs:
   - id: run_unit_tests

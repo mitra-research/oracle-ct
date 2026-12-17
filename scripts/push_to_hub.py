@@ -20,7 +20,7 @@ from pathlib import Path
 import torch
 from safetensors.torch import save_file
 
-HF_REPO = "lavsendahal/oracle-ct"
+HF_REPO = "mitra-research/oracle-ct"
 
 MODEL_SPECS = {
     "pillar-gap": {

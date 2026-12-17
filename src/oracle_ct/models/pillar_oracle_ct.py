@@ -41,34 +41,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 import torch.utils.checkpoint as grad_ckpt
 
-# ---------------------------------------------------------------------------
-# Add pillar-finetune to sys.path so MultimodalAtlas can be imported
-# (both live under oracle-ct/, two sibling directories)
-# ---------------------------------------------------------------------------
-import os
-import types
-
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-for _cand_pf in [
-    os.environ.get("PILLAR_FINETUNE_DIR", ""),
-    str(_REPO_ROOT / "vendors" / "pillar-finetune"),
-    str(_REPO_ROOT.parent / "_paper_archives" / "oracle-ct" / "vendors_offline" / "vendors" / "pillar-finetune"),
-    str(Path(__file__).resolve().parent.parent.parent / "pillar-finetune"),
-]:
-    if _cand_pf and Path(_cand_pf).exists() and _cand_pf not in sys.path:
-        sys.path.insert(0, _cand_pf)
-        break
-
-# pillar/__init__.py eagerly imports pillar.datasets → lifelines → datetime.UTC
-# which only exists in Python 3.11+. Stub it out before the import runs.
-for _stub in [
-    "pillar.datasets", "pillar.datasets.nlst", "pillar.datasets.image_loaders",
-    "pillar.datasets.abstract_loader", "pillar.datasets.nlst_utils",
-    "pillar.engines", "pillar.losses", "pillar.metrics", "pillar.augmentations",
-]:
-    sys.modules.setdefault(_stub, types.ModuleType(_stub))
-
-from pillar.models.backbones.mmatlas import MultimodalAtlas  # noqa: E402
+from ._pillar_arch import MultimodalAtlas
 
 from ..configs.disease_config import (
     ORGAN_TO_CHANNEL,
@@ -185,22 +158,16 @@ def masked_attention_pool_3d(
 def _build_pillar_backbone(
     model_repo_id: str,
     model_revision: Optional[str],
+    pretrained: bool = True,
 ) -> MultimodalAtlas:
     """
-    Load the Pillar-0 backbone via MultimodalAtlas wrapper.
+    Load the Pillar-0 backbone via bundled self-contained MultimodalAtlas wrapper.
 
-    MultimodalAtlas wraps CLIPMultimodalAtlas (HuggingFace) and exposes:
-      .model        — CLIPMultimodalAtlas
-      .visual       — MultiModalAtlas vision encoder
-      .hidden_dim   — 1152
-      .forward(x, batch) → {"activ": [B,1152,64,64,64], "pooled": [B,1152]}
+    When `pretrained=False` (used when loading fine-tuned ORACLE-CT safetensors via `hub.py`),
+    instantiates the exact CLIPMultimodalAtlas architecture 100% offline from bundled `config.json`
+    without contacting gated upstream repositories.
     """
-    try:
-        from easydict import EasyDict
-    except ImportError:
-        raise ImportError(
-            "easydict is required for Pillar backbone. Install with: pip install easydict"
-        )
+    import os
 
     local_pillar0 = os.environ.get("PILLAR0_LOCAL_DIR", "")
     resolved_repo = (
@@ -208,27 +175,13 @@ def _build_pillar_backbone(
         if (model_repo_id == DEFAULT_REPO_ID and local_pillar0 and Path(local_pillar0).is_dir())
         else model_repo_id
     )
-    if Path(resolved_repo).is_dir():
-        import shutil
-        from transformers.utils import HF_MODULES_CACHE
-
-        mod_cache_dir = Path(HF_MODULES_CACHE) / "transformers_modules" / Path(resolved_repo).name
-        mod_cache_dir.mkdir(parents=True, exist_ok=True)
-        (mod_cache_dir / "__init__.py").touch(exist_ok=True)
-        for py_file in Path(resolved_repo).glob("*.py"):
-            dst = mod_cache_dir / py_file.name
-            if not dst.exists():
-                shutil.copy2(py_file, dst)
-
-    args = EasyDict({})
-    backbone = MultimodalAtlas(
-        args=args,
-        device="cpu",           # train.py will move to GPU via model.to(device)
+    return MultimodalAtlas(
+        args=None,
+        device="cpu",
         model_repo_id=resolved_repo,
         model_revision=model_revision,
-        pretrained=True,
+        pretrained=pretrained,
     )
-    return backbone
 
 
 # =============================================================================
@@ -253,6 +206,7 @@ class OracleCT_Pillar_GAP(nn.Module):
         freeze_backbone: bool = False,
         modality: str = "abdomen_ct",
         use_gradient_checkpointing: bool = False,
+        pretrained: bool = True,
     ):
         super().__init__()
 
@@ -263,8 +217,7 @@ class OracleCT_Pillar_GAP(nn.Module):
         self.use_gradient_checkpointing = use_gradient_checkpointing and not freeze_backbone
 
         # Load Pillar backbone
-        print(f"Loading Pillar backbone from: {model_repo_id}")
-        self.backbone = _build_pillar_backbone(model_repo_id, model_revision)
+        self.backbone = _build_pillar_backbone(model_repo_id, model_revision, pretrained=pretrained)
         self.hidden_dim = self.backbone.hidden_dim  # 1152
 
         if freeze_backbone:
@@ -343,6 +296,7 @@ class OracleCT_Pillar_UnaryAttnPool(nn.Module):
         fixed_tau: float = 1.0,
         use_gradient_checkpointing: bool = False,
         return_attn: bool = False,
+        pretrained: bool = True,
     ):
         super().__init__()
         self.return_attn = return_attn
@@ -356,8 +310,7 @@ class OracleCT_Pillar_UnaryAttnPool(nn.Module):
         self.fixed_tau = fixed_tau
 
         # Load Pillar backbone
-        print(f"Loading Pillar backbone from: {model_repo_id}")
-        self.backbone = _build_pillar_backbone(model_repo_id, model_revision)
+        self.backbone = _build_pillar_backbone(model_repo_id, model_revision, pretrained=pretrained)
         self.hidden_dim = self.backbone.hidden_dim  # 1152
 
         if freeze_backbone:
@@ -472,6 +425,7 @@ class OracleCT_Pillar_MaskedAttn(nn.Module):
         init_outside: float = 0.2,
         use_gradient_checkpointing: bool = False,
         return_attn: bool = False,
+        pretrained: bool = True,
     ):
         super().__init__()
 
@@ -486,8 +440,7 @@ class OracleCT_Pillar_MaskedAttn(nn.Module):
         self.return_attn = return_attn
 
         # Load Pillar backbone
-        print(f"Loading Pillar backbone from: {model_repo_id}")
-        self.backbone = _build_pillar_backbone(model_repo_id, model_revision)
+        self.backbone = _build_pillar_backbone(model_repo_id, model_revision, pretrained=pretrained)
         self.hidden_dim = self.backbone.hidden_dim  # 1152
 
         if freeze_backbone:
@@ -640,6 +593,7 @@ class OracleCT_Pillar_MaskedAttnScalar(nn.Module):
         scalar_hidden: int = 256,
         feature_stats_path: Optional[str] = None,
         use_gradient_checkpointing: bool = False,
+        pretrained: bool = True,
     ):
         super().__init__()
 
@@ -661,8 +615,7 @@ class OracleCT_Pillar_MaskedAttnScalar(nn.Module):
             self._feature_stats: Dict[str, Dict[str, float]] = json.load(f)
 
         # Load Pillar backbone
-        print(f"Loading Pillar backbone from: {model_repo_id}")
-        self.backbone = _build_pillar_backbone(model_repo_id, model_revision)
+        self.backbone = _build_pillar_backbone(model_repo_id, model_revision, pretrained=pretrained)
         self.hidden_dim = self.backbone.hidden_dim  # 1152
 
         if freeze_backbone:

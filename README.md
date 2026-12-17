@@ -2,7 +2,8 @@
 
 Official implementation and **Live Paper** benchmark suite for **ORACLE-CT**, demonstrating that grounding spatial token/voxel pooling in anatomical organ support consistently elevates 30-disease CT diagnostic accuracy across four diverse 2.5D and 3D backbones (**Pillar-0**, **DINOv3**, **Merlin-I3D**, and **ResNet3D**).
 
-- **Pretrained Weights (`13` models in `safetensors`):** [`lavsendahal/oracle-ct`](https://huggingface.co/lavsendahal/oracle-ct)
+- **Pretrained Weights (`13` models in `safetensors`):** [`mitra-research/oracle-ct`](https://huggingface.co/mitra-research/oracle-ct)
+- **Interactive Demo:** [`spaces/mitra-research/oracle-ct`](https://huggingface.co/spaces/mitra-research/oracle-ct)
 - **Segmentation Backend (Published Live Paper):** TotalSegmentator v2 (`total` + `body` + `kidney_cysts` packed into `20` canonical organ & cavity support channels).
 
 ---
@@ -17,10 +18,10 @@ Split file `splits/test_ids.txt` SHA-256: `65c040c828c0008f6902496e30da63a9588a6
 | **Pillar-0** (`384³`, 11-window) | **`pillar-masked-attn`** | `OracleCT_Pillar_MaskedAttn` | Yes | `0.8627` | **`0.8578`** | **`+5.75` pts** |
 | **Pillar-0** (`384³`, 11-window) | `pillar-unary-attn` | `OracleCT_Pillar_UnaryAttnPool` | No | `0.8528` | `0.8473` | `+4.70` pts |
 | **Pillar-0** (`384³`, 11-window) | `pillar-gap` | `OracleCT_Pillar_GAP` | No | `0.8078` | `0.8003` | — |
-| **DINOv3** (`ViT-S/16`, 2.5D) | **`dinov3-masked-attn`** | `OracleCT_DINOv3_MaskedUnaryAttn` | Yes | **`0.8642`** | **`0.8576`** | **`+1.96` pts** |
-| **DINOv3** (`ViT-S/16`, 2.5D) | `dinov3-masked-attn-scalar` | `OracleCT_DINOv3_MaskedUnaryAttnScalar` | Yes (+ scalars) | `0.8607` | `0.8551` | `+1.71` pts |
-| **DINOv3** (`ViT-S/16`, 2.5D) | `dinov3-unary-attn` | `OracleCT_DINOv3_UnaryAttnPool` | No | `0.8496` | `0.8428` | `+0.48` pts |
-| **DINOv3** (`ViT-S/16`, 2.5D) | `dinov3-gap` | `OracleCT_DINOv3_GAP` | No | `0.8477` | `0.8380` | — |
+| **DINOv3** (`ViT-B/16`, 2.5D) | **`dinov3-masked-attn`** | `OracleCT_DINOv3_MaskedUnaryAttn` | Yes | **`0.8642`** | **`0.8576`** | **`+1.96` pts** |
+| **DINOv3** (`ViT-B/16`, 2.5D) | `dinov3-masked-attn-scalar` | `OracleCT_DINOv3_MaskedUnaryAttnScalar` | Yes (+ scalars) | `0.8607` | `0.8551` | `+1.71` pts |
+| **DINOv3** (`ViT-B/16`, 2.5D) | `dinov3-unary-attn` | `OracleCT_DINOv3_UnaryAttnPool` | No | `0.8496` | `0.8428` | `+0.48` pts |
+| **DINOv3** (`ViT-B/16`, 2.5D) | `dinov3-gap` | `OracleCT_DINOv3_GAP` | No | `0.8477` | `0.8380` | — |
 | **Merlin-I3D** (`ResNet152`) | **`merlin-masked-attn`** | `OracleCT_Merlin_MaskedUnaryAttn` | Yes | `0.8601` | **`0.8541`** | **`+3.12` pts** |
 | **Merlin-I3D** (`ResNet152`) | `merlin-unary-attn` | `OracleCT_Merlin_UnaryAttnPool` | No | `0.8419` | `0.8351` | `+1.22` pts |
 | **Merlin-I3D** (`ResNet152`) | `merlin-gap` | `OracleCT_Merlin_GAP` | No | `0.8338` | `0.8229` | — |
@@ -67,7 +68,10 @@ pip install -e .
 # Mask-free CT-only inference
 python scripts/infer.py --ct scan.nii.gz --variant dinov3-gap --output preds.csv
 
-# Organ-masked attention inference (DINOv3, Pillar-0, Merlin-I3D, or ResNet3D)
+# Organ-masked attention with automatic real-time TotalSegmentator segmentation
+python scripts/infer.py --ct scan.nii.gz --variant pillar-masked-attn --auto-segment --output preds.csv
+
+# Organ-masked attention with precomputed TotalSegmentator masks (DINOv3, Pillar-0, Merlin-I3D, or ResNet3D)
 python scripts/infer.py \
   --ct scan.nii.gz \
   --seg totalseg_multilabel.nii.gz \
@@ -78,10 +82,10 @@ python scripts/infer.py \
 
 ### 2. Python API
 ```python
-from oracle_ct import load_pretrained, list_available_models
+from oracle_ct import load_pretrained, list_available_models, predict_single_ct
 
 print(list_available_models())
-model, cfg = load_pretrained("dinov3-masked-attn", repo_id="lavsendahal/oracle-ct", device="cuda")
+model, cfg = load_pretrained("dinov3-masked-attn", repo_id="mitra-research/oracle-ct", device="cuda")
 ```
 
 ### 3. Reproduce the Published MERLIN Live Paper Benchmark (`n = 5,082`)

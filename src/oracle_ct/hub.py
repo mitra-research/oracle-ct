@@ -15,7 +15,7 @@ from typing import Any, Dict, Optional, Tuple, Union
 import torch
 from safetensors.torch import load_file
 
-DEFAULT_HF_REPO = "lavsendahal/oracle-ct"
+DEFAULT_HF_REPO = "mitra-research/oracle-ct"
 
 
 def _resolve_repo_or_dir(repo_or_dir: Union[str, Path]) -> Union[str, Path]:
@@ -67,15 +67,18 @@ def build_and_load_oracle_ct(
         from .models import pillar_oracle_ct as m_pil
 
         cls = getattr(m_pil, arch)
-        model = cls(num_diseases=n_labels, disease_names=labels)
+        model = cls(num_diseases=n_labels, disease_names=labels, pretrained=False)
     elif arch.startswith("OracleCT_DINOv3_"):
         from .models import dinov3_oracle_ct as m_dino
 
         cls = getattr(m_dino, arch)
-        b_var = cfg.get("backbone_variant", "S")
+        b_var = cfg.get("backbone_variant", "B")
         img_sz = int(cfg.get("image_size", 224))
         tri_st = int(cfg.get("tri_stride", 1))
-        model = cls(num_diseases=n_labels, variant=b_var, image_size=img_sz, tri_stride=tri_st)
+        if arch == "OracleCT_DINOv3_GAP":
+            model = cls(num_diseases=n_labels, variant=b_var, image_size=img_sz, tri_stride=tri_st, pretrained=False)
+        else:
+            model = cls(num_diseases=n_labels, disease_names=labels, variant=b_var, image_size=img_sz, tri_stride=tri_st, pretrained=False)
     elif arch.startswith("OracleCT_ResNet3D_"):
         from .models import resnet3d_oracle_ct as m_res
 

@@ -57,7 +57,7 @@ import pandas as pd
 import numpy as np
 
 # ---------------------------------------------------------------------------
-# Add RAVE to sys.path so rve can be imported
+# Optional RAVE import with bit-for-bit pure-PyTorch 11-window & LZ4 fallback
 # ---------------------------------------------------------------------------
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 for _cand_rave in [
@@ -70,10 +70,41 @@ for _cand_rave in [
         sys.path.insert(0, _cand_rave)
         break
 
-import rve  # noqa: E402 — load_sample, batch_apply_windowing_vectorized, ANATOMICAL_WINDOWS
+try:
+    import rve  # type: ignore[import-not-found]
+except ImportError:
+    rve = None
 
-# CT window names in the order Pillar-0 was trained with
-CT_WINDOW_NAMES: List[str] = list(rve.ANATOMICAL_WINDOWS["CT"].keys())  # 10 windows
+PILLAR_CT_WINDOWS: Dict[str, Tuple[float, float]] = {
+    "lung": (-600.0, 1500.0),
+    "mediastinum": (50.0, 400.0),
+    "abdomen": (40.0, 400.0),
+    "liver": (80.0, 150.0),
+    "bone": (400.0, 1800.0),
+    "brain": (40.0, 80.0),
+    "subdural": (75.0, 215.0),
+    "stroke": (40.0, 40.0),
+    "temporal_bone": (600.0, 2800.0),
+    "soft_tissue": (50.0, 350.0),
+}
+
+CT_WINDOW_NAMES: List[str] = list(PILLAR_CT_WINDOWS.keys())
+
+
+def _load_tar_lz4_sample(pillar_path: str) -> torch.Tensor:
+    if rve is not None:
+        return rve.load_sample(pillar_path, device="cpu")
+    import io
+    import tarfile
+    import lz4.frame
+
+    raw_bytes = lz4.frame.decompress(Path(pillar_path).read_bytes())
+    with tarfile.open(fileobj=io.BytesIO(raw_bytes), mode="r:") as tar:
+        member = tar.extractfile("volume.npy")
+        if member is None:
+            raise RuntimeError(f"volume.npy missing inside {pillar_path}")
+        arr = np.load(io.BytesIO(member.read()))
+    return torch.from_numpy(arr)
 
 
 # =============================================================================
@@ -82,32 +113,28 @@ CT_WINDOW_NAMES: List[str] = list(rve.ANATOMICAL_WINDOWS["CT"].keys())  # 10 win
 
 def apply_pillar_windows(volume_int16: torch.Tensor) -> torch.Tensor:
     """
-    Apply 11 HU windows to a raw int16 CT volume.
-
-    Args:
-        volume_int16: [D, H, W] int16 tensor with raw HU values
-
-    Returns:
-        [11, D, H, W] float32 tensor in [0, 1] range
-        Channels: 10 anatomical windows (lung/mediastinum/…) + minmax
+    Apply the exact 11 Pillar-0 CT HU windows (10 anatomical windows + minmax) to `[D, H, W]` HU tensor.
     """
-    D, H, W = volume_int16.shape
+    if rve is not None:
+        vol_5d = volume_int16.float().unsqueeze(0).unsqueeze(0)
+        windowed = rve.batch_apply_windowing_vectorized(
+            vol_5d,
+            windows="all",
+            modality="CT",
+            torch_operating_dtype=torch.float32,
+            compute_stats_per_sample=True,
+        )
+        return windowed.squeeze(0).contiguous()
 
-    # batch_apply_windowing_vectorized expects at least (B, C, *spatial)
-    # We add batch and channel dims: [1, 1, D, H, W]
-    vol_5d = volume_int16.float().unsqueeze(0).unsqueeze(0)  # [1, 1, D, H, W]
-
-    # windows="all" for CT → 10 anatomical + minmax = 11 channels total
-    # This matches exactly what Pillar-0 was trained on (merlin_cache_1.5mm pipeline)
-    windowed = rve.batch_apply_windowing_vectorized(
-        vol_5d,
-        windows="all",
-        modality="CT",
-        torch_operating_dtype=torch.float32,
-        compute_stats_per_sample=True,
-    )  # [1, 11, D, H, W] in [0, 1]
-
-    return windowed.squeeze(0).contiguous()  # [11, D, H, W]
+    vol = volume_int16.to(torch.float32)
+    out = torch.empty((11, *vol.shape), dtype=torch.float32, device=vol.device)
+    for idx, (_wname, (center, width)) in enumerate(PILLAR_CT_WINDOWS.items()):
+        shift = center - width / 2.0
+        out[idx] = ((vol - shift) / width).clamp_(0.0, 1.0)
+    vmin = vol.min()
+    vmax = vol.max()
+    out[10] = ((vol - vmin) / ((vmax - vmin) + 1e-8)).clamp_(0.0, 1.0)
+    return out.contiguous()
 
 
 # =============================================================================
@@ -224,8 +251,7 @@ class PillarDataset(Dataset):
             image = self._cache[case_id]
         else:
             pillar_path = str(self.pillar_pack_root / f"{case_id}.tar.lz4")
-            # load_sample returns [D, H, W] int16 (or int16-like) tensor
-            raw_volume = rve.load_sample(pillar_path, device="cpu")
+            raw_volume = _load_tar_lz4_sample(pillar_path)
             # raw_volume: [D, H, W] with raw HU values as int16
 
             if raw_volume.dtype != torch.int16:
